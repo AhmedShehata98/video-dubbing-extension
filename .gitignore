@@ -1,0 +1,32 @@
+# Server rules: server/.gitignore. Client rules: client/.gitignore.
+
+# client/ is a separate git repository
+/client/
+
+# Python virtual environments
+.venv/
+venv/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors (launch.json and extensions.json are shared)
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.sw?
+
+# Claude Code personal files
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

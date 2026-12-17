@@ -1,0 +1,30 @@
+# Virtual environments (active/ is a local venv too)
+.venv/
+venv/
+/active/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+
+# Test, lint and type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded models and local pipeline cache
+/models/
+/cache/
+*.sqlite3
+*.sqlite3-*
