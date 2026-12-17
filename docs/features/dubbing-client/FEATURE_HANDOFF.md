@@ -3,7 +3,7 @@
 - Feature ID: not assigned
 - Stage: testing
 - State: ready-for-handoff
-- Updated: 2026-12-16
+- Updated: 2026-12-17
 - Next responsible role: suggested: developer doing manual acceptance in Chrome
 
 ## Objective and scope
@@ -27,7 +27,7 @@
 | Download is one WAV built in the client | confirmed | user |
 | Udemy token read from the cookie, with a first-use notice | confirmed | user |
 | Jobs run in the background worker; audio is held by the content script | proposed | implementation |
-| Dubbed clips longer than their slot play up to 1.3x faster | proposed | implementation |
+| Clips are trimmed and queued, never cut; up to 1.3x faster; the voice may run behind | confirmed | user, 2026-12-17 |
 
 ## API gaps
 1. No queued state, percentage or ETA. Current step: resolved 2026-12-16. The client sends `job_id`
@@ -84,6 +84,10 @@
   navigation, reload, unsupported page, Udemy consent and 401. Scripts were temporary.
 
 ## Risks and open questions
+- Voice delay on dense speech: simulated worst 38 s in the player and 86 s in the downloaded WAV
+  (video `ty8i2zl9q2c`). Next: give the translator the real gap to the next caption.
+- At 2x video speed the simulation still loses words in one clip of that video.
+- The queueing fix has not been listened to in Chrome.
 - A request over about 5 minutes may hit Chrome's service worker limit: not tested.
 - No control to withdraw the Udemy consent once given.
 - A job result is lost when the video page reloads; translating again reuses the server cache.
@@ -94,6 +98,8 @@
 3. Decide whether to add consent withdrawal in Settings.
 
 ## Handoff history
+- 2026-12-17 - Fixed clips losing their last words: typecheck, lint, 41 tests, build passed;
+  player simulated on the cached dubs.
 - 2026-12-16 - Step states (idle, processing, done) on the processing screen: typecheck, lint, 31
   tests, build passed; progress endpoint checked with a fake pipeline. Not yet seen in Chrome.
 - 2026-12-16 - UI polish: typecheck, lint, 31 tests, build passed; screens checked in Playwright
