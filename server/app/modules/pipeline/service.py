@@ -101,8 +101,24 @@ def _translate(
     return result
 
 
+def _engine(request: PipelineRequest) -> engines.TTSEngine:
+    provider = request.tts_provider
+    if provider:
+        return engines.local_engine(provider.base_url, provider.model, str(request.voice))
+    return engines.get_engine(request.model)
+
+
+def _tts_variant(request: PipelineRequest) -> str:
+    """Cache key part, so dubs of different models never replace each other."""
+    voice = str(request.voice).strip().lower()
+    provider = request.tts_provider
+    if provider:
+        return f"local:{provider.base_url}:{provider.model}:{voice}"
+    return f"{request.model}:{voice}"
+
+
 def _dub(request: PipelineRequest, translation: TranslationResult) -> TTSResult:
-    engine = engines.get_engine(request.model)
+    engine = _engine(request)
     try:
         engine.resolve_voice(request.voice)
     except ValueError as exc:
@@ -149,7 +165,7 @@ def run_pipeline(
     needs_token = key.platform == VideoPlatform.UDEMY.value and not authenticated
     dub = request.until == PipelineStage.DUB
 
-    if dub and request.model not in engines.list_models():
+    if dub and not request.tts_provider and request.model not in engines.list_models():
         raise engines.UnknownModelError(request.model)
 
     statuses: list[StepStatus] = []
@@ -213,7 +229,7 @@ def run_pipeline(
                 PipelineStep.TTS,
                 TTSResult,
                 lambda: _dub(request, translation),
-                variant=f"{request.model}:{str(request.voice).strip().lower()}",
+                variant=_tts_variant(request),
             )
         else:
             statuses.append(

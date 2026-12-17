@@ -42,6 +42,15 @@ def list_models(load: bool = False) -> list[ModelInfo]:
 
 @router.post("", response_model=TTSResponse)
 def synthesize(request: TTSRequest) -> TTSResponse:
+    if request.provider:
+        engine = engines.local_engine(
+            request.provider.base_url, request.provider.model, str(request.voice)
+        )
+        try:
+            return TTSResponse(success=True, data=synthesize_segments(engine, request))
+        except engines.LocalTTSError as exc:
+            raise _http(502, "tts_failed", str(exc))
+
     try:
         engine = engines.get_engine(request.model)
     except engines.UnknownModelError:

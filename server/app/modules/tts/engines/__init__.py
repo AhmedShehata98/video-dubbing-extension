@@ -2,6 +2,7 @@ from threading import Lock
 from typing import Callable
 
 from .base import TTSEngine, UnknownModelError, VoiceInfo
+from .openai_compatible import LocalTTSError, OpenAICompatibleEngine
 from .tiny_voca import TinyVocaEngine
 
 # Register new local models here: name -> factory.
@@ -31,4 +32,17 @@ def get_engine(name: str) -> TTSEngine:
         return _loaded[name]
 
 
-__all__ = ["TTSEngine", "UnknownModelError", "VoiceInfo", "get_engine", "list_models"]
+def local_engine(base_url: str, model: str, voice: str) -> TTSEngine:
+    """A model served on this machine. Not cached: it holds no weights."""
+    return OpenAICompatibleEngine(base_url=base_url, model=model, voice=voice)
+
+
+__all__ = [
+    "LocalTTSError",
+    "TTSEngine",
+    "UnknownModelError",
+    "VoiceInfo",
+    "get_engine",
+    "list_models",
+    "local_engine",
+]

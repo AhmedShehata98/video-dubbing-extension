@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.modules.transcripts.models import Transcript
 from app.modules.translations.models import SupportedLanguages, TranslationResult
-from app.modules.tts.schemas import TTSResult, default_model
+from app.modules.tts.schemas import LocalTTSProvider, TTSResult, default_model
 
 
 class PipelineStage(StrEnum):
@@ -40,6 +40,9 @@ class PipelineRequest(BaseModel):
     until: PipelineStage = PipelineStage.TRANSLATE
     model: str = Field(default_factory=default_model)
     voice: str | int | None = None
+    tts_provider: LocalTTSProvider | None = Field(
+        default=None, description="Dub with a local TTS server instead of `model`"
+    )
     refresh: bool = Field(default=False, description="Discard the cached steps first")
     job_id: str | None = Field(
         default=None,

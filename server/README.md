@@ -24,9 +24,23 @@ Add a model: implement `TTSEngine` in `app/modules/tts/engines/` and register
 it in `engines/__init__.py`. Arabic text must already be diacritized (the CATT
 diacritizer is bypassed).
 
+### A TTS server on this machine
+
+Instead of a built-in model, `/tts` (`provider`) and `/pipeline`
+(`tts_provider`) can use any server that speaks the OpenAI speech API
+(`POST {base_url}/v1/audio/speech`, WAV output), such as Kokoro-FastAPI or
+LocalAI. `voice` is passed through as is; `model` defaults to `tts-1`.
+
+    "tts_provider": {"base_url": "http://localhost:8880", "model": "kokoro"}
+
+`base_url` must be `localhost`, `127.0.0.1` or `::1`: this server has no
+authentication and must not fetch other hosts. The dubbing text is Arabic
+with tashkeel, so the local model needs an Arabic voice. Errors from that
+server come back as `502 tts_failed`.
+
 ## Pipeline (resumable)
 
-    POST   /pipeline   {url, source_lang, target_lang, until, voice?, model?, refresh?}
+    POST   /pipeline   {url, source_lang, target_lang, until, voice?, model?, tts_provider?, refresh?}
     DELETE /pipeline?url=&source_lang=&target_lang=
 
 `until` is `translate` (fetch transcript, translate) or `dub` (also

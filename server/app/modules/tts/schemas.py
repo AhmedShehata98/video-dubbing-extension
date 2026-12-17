@@ -1,6 +1,9 @@
 from os import getenv
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 def default_model() -> str:
@@ -28,10 +31,35 @@ class TTSSegment(BaseModel):
         return self
 
 
+class LocalTTSProvider(BaseModel):
+    """A TTS server on this machine that speaks the OpenAI speech API."""
+
+    base_url: str = Field(
+        max_length=200, description="e.g. http://localhost:8880 (with or without /v1)"
+    )
+    model: str = Field(default="tts-1", min_length=1, max_length=100)
+
+    @field_validator("base_url")
+    @classmethod
+    def check_loopback(cls, value: str) -> str:
+        # The server has no authentication, so it must not fetch arbitrary URLs.
+        parts = urlsplit(value.strip())
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("base_url must be an http(s) URL")
+        if parts.hostname.lower() not in LOOPBACK_HOSTS:
+            raise ValueError(
+                f"base_url must point at this machine ({sorted(LOOPBACK_HOSTS)})"
+            )
+        return value.strip().rstrip("/")
+
+
 class TTSRequest(BaseModel):
     model: str = Field(default_factory=default_model)
     voice: str | int = Field(description="Voice name (e.g. 'am6') or id")
     segments: list[TTSSegment] = Field(min_length=1, max_length=200)
+    provider: LocalTTSProvider | None = Field(
+        default=None, description="Use a local TTS server instead of `model`"
+    )
 
 
 class SynthesizedSegment(BaseModel):
