@@ -21,7 +21,7 @@ resumes where it stopped.
 | --- | --- |
 | `server/` | FastAPI API: transcripts, translation, TTS and the resumable pipeline |
 | `docs/features/` | Design notes and handoffs per feature |
-| `client/` | Browser extension (WXT, React). A separate git repository, not included here |
+| `client/` | Browser extension (WXT, React), in its own repository: [video-dubbing-extension-client](https://github.com/AhmedShehata98/video-dubbing-extension-client). Clone it into `client/` |
 
 ## Run the server
 
