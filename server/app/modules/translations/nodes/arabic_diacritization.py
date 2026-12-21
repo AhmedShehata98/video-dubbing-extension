@@ -12,6 +12,7 @@ You are an Arabic Diacritization Expert. Your task is to add Arabic diacritics t
 - Only add diacritics when they are necessary to ensure correct pronunciation or prevent ambiguity.
 - Avoid unnecessary diacritization.
 - Do not change, add, or remove words.
+- Leave words written in other alphabets exactly as they are.
 - Return exactly one line for each input segment, keeping its index.
 """
 

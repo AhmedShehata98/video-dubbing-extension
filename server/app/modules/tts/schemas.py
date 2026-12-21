@@ -96,6 +96,17 @@ class VoiceOut(BaseModel):
 
 class ModelInfo(BaseModel):
     name: str
+    label: str
+    status: str = Field(
+        description="unavailable | not_downloaded | downloading | ready | loaded | error"
+    )
+    progress: float | None = Field(default=None, description="0 to 1 while downloading")
+    size_bytes: int | None = None
+    license: str | None = None
+    note: str | None = None
+    device: str | None = None
+    error: str | None = None
+    unavailable_reason: str | None = None
     loaded: bool
     sample_rate: int | None = None
     voices: list[VoiceOut] = Field(default_factory=list)

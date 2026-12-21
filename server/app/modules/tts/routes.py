@@ -14,30 +14,51 @@ def _http(status: int, code: str, message: str) -> HTTPException:
     )
 
 
+def _unknown_model(name: str) -> HTTPException:
+    return _http(
+        404,
+        "model_not_found",
+        f"Unknown model {name!r}. Available: {engines.list_models()}",
+    )
+
+
+def _model_info(name: str) -> ModelInfo:
+    state = engines.model_state(name)
+    engine = state.engine
+    loaded = state.status == "loaded"
+    return ModelInfo(
+        name=name,
+        label=engine.label,
+        status=state.status,
+        progress=state.progress,
+        size_bytes=engine.size_bytes,
+        license=engine.license,
+        note=engine.note,
+        device=engine.device if loaded else None,
+        error=state.error,
+        unavailable_reason=state.unavailable_reason,
+        loaded=loaded,
+        sample_rate=engine.sample_rate if loaded else None,
+        voices=[VoiceOut(id=v.id, name=v.name) for v in engine.voices],
+    )
+
+
 @router.get("/models", response_model=list[ModelInfo])
-def list_models(load: bool = False) -> list[ModelInfo]:
-    """List registered models. `load=true` loads each one (downloading on
-    first use) so its voices are reported."""
-    result = []
-    for name in engines.list_models():
-        loaded = name in engines._loaded
-        engine = None
-        if loaded or load:
-            try:
-                engine = engines.get_engine(name)
-            except Exception as exc:
-                raise _http(502, "tts_failed", f"{name}: {exc}")
-        result.append(
-            ModelInfo(
-                name=name,
-                loaded=engine is not None,
-                sample_rate=engine.sample_rate if engine else None,
-                voices=[VoiceOut(id=v.id, name=v.name) for v in engine.voices]
-                if engine
-                else [],
-            )
-        )
-    return result
+def list_models() -> list[ModelInfo]:
+    """Every built-in model and whether it is downloaded. Loads nothing."""
+    return [_model_info(name) for name in engines.list_models()]
+
+
+@router.post("/models/{name}/download", response_model=ModelInfo, status_code=202)
+def download_model(name: str) -> ModelInfo:
+    """Start downloading a model; poll `GET /tts/models` for progress."""
+    try:
+        engines.start_download(name)
+    except engines.UnknownModelError:
+        raise _unknown_model(name)
+    except engines.ModelUnavailableError as exc:
+        raise _http(409, "model_unavailable", str(exc))
+    return _model_info(name)
 
 
 @router.post("", response_model=TTSResponse)
@@ -54,11 +75,11 @@ def synthesize(request: TTSRequest) -> TTSResponse:
     try:
         engine = engines.get_engine(request.model)
     except engines.UnknownModelError:
-        raise _http(
-            404,
-            "model_not_found",
-            f"Unknown model {request.model!r}. Available: {engines.list_models()}",
-        )
+        raise _unknown_model(request.model)
+    except engines.ModelNotReadyError as exc:
+        raise _http(409, "model_not_ready", str(exc))
+    except engines.ModelUnavailableError as exc:
+        raise _http(409, "model_unavailable", str(exc))
     except Exception as exc:
         raise _http(502, "tts_failed", f"Could not load model: {exc}")
 

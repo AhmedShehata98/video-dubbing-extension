@@ -1,3 +1,4 @@
+import re
 from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -33,6 +34,18 @@ def check_language(code: str) -> str:
     return code
 
 
+def check_source_language(code: str) -> str:
+    """Any caption language can be translated from, not only the supported targets."""
+    if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*", code):
+        raise ValueError(f"Invalid language code {code!r}")
+    return code
+
+
+def base_language(code: str) -> str:
+    """'es-419' -> 'es'."""
+    return code.split("-")[0].lower()
+
+
 class PipelineRequest(BaseModel):
     url: str
     source_lang: str = "en"
@@ -50,11 +63,12 @@ class PipelineRequest(BaseModel):
         description="Client-chosen id for reading this run's progress",
     )
 
-    _languages = field_validator("source_lang", "target_lang")(check_language)
+    _source = field_validator("source_lang")(check_source_language)
+    _target = field_validator("target_lang")(check_language)
 
     @model_validator(mode="after")
     def validate_request(self):
-        if self.source_lang == self.target_lang:
+        if base_language(self.source_lang) == self.target_lang:
             raise ValueError("source and target language must differ")
         if self.until == PipelineStage.DUB and self.voice is None:
             raise ValueError("'voice' is required when until='dub'")

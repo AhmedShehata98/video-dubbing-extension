@@ -2,21 +2,18 @@ import importlib.util
 import json
 import re
 import sys
-from os import getenv
 from pathlib import Path
 
 import numpy as np
 
-from .base import TTSEngine, VoiceInfo
+from .base import ModelSource, TTSEngine, VoiceInfo, models_dir, normalize_peak
 
-PEAK = 0.95
 GAP_SECONDS = 0.08
 _SPLIT = re.compile(r"(?<=[.!?؟،,;؛:…])\s+")
 
 
-def models_dir() -> Path:
-    default = Path(__file__).resolve().parents[4] / "models"
-    return Path(getenv("TTS_MODELS_DIR") or default)
+# Known before the download; `load` replaces them with the model's own list.
+VOICES = ("a000", "am6", "nf2", "nm2", "sf1", "sm3", "pf4", "pm2")
 
 
 class TinyVocaEngine(TTSEngine):
@@ -26,11 +23,29 @@ class TinyVocaEngine(TTSEngine):
     to be already diacritized (the translation step adds tashkeel).
     """
 
-    def __init__(self, name: str, repo_id: str, revision: str | None = None):
+    label = "Tiny Voca"
+    size_bytes = 21_400_000
+    note = "Small and fast. Runs on any computer."
+    auto_download = True
+
+    def __init__(self, name: str, repo_id: str):
         super().__init__()
         self.name = name
-        self.repo_id = repo_id
-        self.revision = revision
+        self.sources = (
+            ModelSource(repo_id, ("onnx/*", "code/*", "config.json"), name),
+        )
+        self.required_files = tuple(
+            f"{name}/{path}"
+            for path in (
+                "onnx/model.onnx",
+                "onnx/model.json",
+                "code/text.py",
+                "code/numbers.py",
+                "code/arabic_frontend.py",
+            )
+        )
+        self.voices = [VoiceInfo(i, n) for i, n in enumerate(VOICES)]
+        self.device = "cpu"
         self.sample_rate = 24000
         self.max_tokens = 512
         self.session = None
@@ -39,16 +54,8 @@ class TinyVocaEngine(TTSEngine):
 
     def load(self) -> None:
         import onnxruntime as ort
-        from huggingface_hub import snapshot_download
 
-        root = Path(
-            snapshot_download(
-                repo_id=self.repo_id,
-                revision=self.revision,
-                local_dir=models_dir() / self.name,
-                allow_patterns=["onnx/*", "code/*", "config.json"],
-            )
-        )
+        root = models_dir() / self.name
         meta = json.loads((root / "onnx" / "model.json").read_text("utf-8"))
         self.sample_rate = int(meta["sample_rate"])
         self.max_tokens = int(meta.get("max_tokens", 512))
@@ -142,6 +149,4 @@ class TinyVocaEngine(TTSEngine):
                 if i:
                     parts.append(gap)
                 parts.append(self._run(c, voice_id, speed))
-        wave = np.concatenate(parts)
-        peak = float(np.max(np.abs(wave))) if wave.size else 0.0
-        return wave * (PEAK / peak) if peak > 0 else wave
+        return normalize_peak(np.concatenate(parts))

@@ -29,6 +29,7 @@ from .models import (
     PipelineStep,
     StepState,
     StepStatus,
+    base_language,
 )
 
 TTS_BATCH_SIZE = 200  # TTSRequest limit
@@ -81,14 +82,21 @@ def _fetch_transcript(
     return transcript
 
 
+def _language_name(code: str) -> str:
+    """The name for the prompt; the LLM reads the code of an unlisted language."""
+    language = SupportedLanguages.__members__.get(base_language(code))
+    return language.value if language else code
+
+
 def _translate(
     request: PipelineRequest, transcript: Transcript
 ) -> TranslationResult:
     result = translate(
         TranslationRequest(
             segments=transcript.segments,
-            source_language=SupportedLanguages[request.source_lang],
+            source_language=_language_name(request.source_lang),
             target_language=SupportedLanguages[request.target_lang],
+            title=transcript.video.title,
         )
     )
     # Never cache a partial translation: it would be reused on every retry.
@@ -167,6 +175,13 @@ def run_pipeline(
 
     if dub and not request.tts_provider and request.model not in engines.list_models():
         raise engines.UnknownModelError(request.model)
+    # Fail before translating if the model cannot dub, unless the dub is saved.
+    if (
+        dub
+        and not request.tts_provider
+        and (request.refresh or cache.get(key, PipelineStep.TTS, _tts_variant(request)) is None)
+    ):
+        engines.ensure_ready(request.model)
 
     statuses: list[StepStatus] = []
 

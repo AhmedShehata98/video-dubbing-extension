@@ -2,11 +2,16 @@ from typing import TypedDict
 
 from app.modules.transcripts.models import TranscriptSegment
 
+from .models import VideoContext
+
 
 class TranslationState(TypedDict, total=False):
-    # Input
+    # Input: one batch of segments
     segments: list[TranscriptSegment]
     source_language: str
     target_language: str
-    # Latest version of the dialogue, one line per segment
+    title: str | None
+    # What the video is about, shared by all its batches
+    context: VideoContext
+    # Dialogue for the batch, one line per segment
     lines: list[str]

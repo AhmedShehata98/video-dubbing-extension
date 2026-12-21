@@ -20,6 +20,7 @@ from .models import (
     PipelineResponse,
     PipelineStep,
     check_language,
+    check_source_language,
 )
 from .service import (
     InvalidVoiceError,
@@ -110,6 +111,10 @@ async def run(
             "model_not_found",
             f"Unknown model {request.model!r}. Available: {engines.list_models()}",
         ) from exc
+    except engines.ModelNotReadyError as exc:
+        raise _http(409, "model_not_ready", str(exc)) from exc
+    except engines.ModelUnavailableError as exc:
+        raise _http(409, "model_unavailable", str(exc)) from exc
     except (InvalidVoiceError, ValueError) as exc:
         raise _http(400, "invalid_request", str(exc)) from exc
     finally:
@@ -133,7 +138,7 @@ def clear(
 
     try:
         key = build_key(
-            service, url, check_language(source_lang), check_language(target_lang)
+            service, url, check_source_language(source_lang), check_language(target_lang)
         )
     except ValueError as exc:
         raise _http(400, "invalid_request", str(exc)) from exc

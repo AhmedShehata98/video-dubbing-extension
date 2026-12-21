@@ -1,0 +1,5 @@
+# Optional: the Habibi-TTS built-in model. Needs an NVIDIA GPU.
+# Install the CUDA build of torch first, see README.md.
+habibi-tts==0.1.3
+torch==2.8.0
+torchaudio==2.8.0

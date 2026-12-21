@@ -1,6 +1,7 @@
 import re
 
 from urllib.parse import urlparse, parse_qs
+import requests
 from youtube_transcript_api import YouTubeTranscriptApi
 
 from ..models import (
@@ -61,6 +62,22 @@ class YouTubeProvider:
 
         return video_id
 
+    def _fetch_title(self, video_id: str) -> str | None:
+        """Best effort: a missing title must not fail the transcript."""
+        try:
+            response = requests.get(
+                "https://www.youtube.com/oembed",
+                params={
+                    "url": f"https://www.youtube.com/watch?v={video_id}",
+                    "format": "json",
+                },
+                timeout=10,
+            )
+            response.raise_for_status()
+            return response.json().get("title")
+        except (requests.RequestException, ValueError):
+            return None
+
     def get_languages(
         self,
         url: str
@@ -116,7 +133,8 @@ class YouTubeProvider:
             video=VideoMetadata(
                 id=video_id,
                 url=request.url,
-                platform=VideoPlatform.YOUTUBE
+                platform=VideoPlatform.YOUTUBE,
+                title=self._fetch_title(video_id)
             ),
             language=TranscriptLanguage(
                 name=fetched.language,

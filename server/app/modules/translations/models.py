@@ -19,8 +19,9 @@ class SupportedLanguages(StrEnum):
 class TranslationRequest(BaseModel):
     """Segments to translate, passed to the LangChain LLM."""
     segments: list[TranscriptSegment] = Field(min_length=1)
-    source_language: SupportedLanguages
+    source_language: str = Field(min_length=2)
     target_language: SupportedLanguages
+    title: str | None = None
 
 
 class TranslatedSegment(BaseModel):
@@ -30,7 +31,7 @@ class TranslatedSegment(BaseModel):
 
 
 class TranslationResult(BaseModel):
-    source_language: SupportedLanguages
+    source_language: str
     target_language: SupportedLanguages
     segments: list[TranslatedSegment] = Field(default_factory=list)
 
@@ -42,6 +43,15 @@ class TranslationResult(BaseModel):
 class TranslationResponse(BaseModel):
     success: bool
     data: TranslationResult | None = None
+
+
+class VideoContext(BaseModel):
+    """Structured LLM output: what the video is about."""
+    subject: str
+    category: str
+    terminology: list[str] = Field(
+        description="Terms to keep in the source language instead of translating"
+    )
 
 
 class DialogueLine(BaseModel):
