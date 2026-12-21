@@ -30,3 +30,11 @@ desktop.ini
 
 # Logs
 *.log
+
+# Stray root npm files (the extension's package.json lives in client/)
+node_modules/
+/package.json
+/package-lock.json
+
+# Claude Code permissions with machine-specific paths
+.claude/settings.json
